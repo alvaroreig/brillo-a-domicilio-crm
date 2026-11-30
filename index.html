@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brillo a Domicilio · CRM</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#192a2b;background:#f3f6f5;--green:#006657;--border:#dce5e1;--muted:#536761}
+*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:wait;opacity:.65}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #37a995;outline-offset:2px}
+.shell{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:100vh}aside{background:#102b2b;color:#e5f4ee;padding:32px 20px}.brand{font-size:1.2rem;font-weight:800;letter-spacing:-.04em}.brand span{color:#77e7c8}.sub{display:block;font-size:.85rem;color:#afc9c3;margin-top:6px}nav{display:grid;gap:6px;margin-top:36px}nav button{color:inherit;background:transparent;border:0;border-radius:8px;text-align:left;padding:11px 13px}nav button[aria-current=page],nav button:hover{background:#22504a}nav button[aria-current=page]{color:#a8ffdf;font-weight:700}
+main{max-width:1450px;width:100%;margin:auto;margin-top:0;padding:36px clamp(18px,4vw,55px) 48px}.heading,.toolbar,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.actions{justify-content:flex-start}.heading{margin-bottom:24px}.eyebrow{color:var(--green);font-weight:750;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}h1{margin:4px 0;font-size:clamp(2rem,5vw,3rem);letter-spacing:-.06em;line-height:1}h2{margin:0 0 14px;font-size:1.2rem;letter-spacing:-.025em}h3{margin:0;font-size:1rem}p{line-height:1.55}.muted{color:var(--muted)}.heading p{margin:.6rem 0 0}.card,.stat{background:white;border:1px solid var(--border);border-radius:14px;padding:20px}.card{margin-top:16px}.stats,.lanes,.grids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.grids{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.stat strong{display:block;font-size:2.1rem;letter-spacing:-.05em;color:var(--green);margin:4px 0}.stat small{color:var(--muted)}.lane{background:#f1f7f4;border:1px solid var(--border);padding:13px;border-radius:10px;min-width:0}.appointment{background:#fff;border-left:4px solid #27a486;border-radius:7px;padding:11px;margin-top:10px;overflow-wrap:anywhere}.appointment p{margin:4px 0}.chip{display:inline-block;padding:3px 8px;background:#e6f3ed;color:#065c4c;border-radius:12px;font-size:.82rem}.btn{border:1px solid var(--border);background:#fff;color:#153b35;border-radius:8px;padding:9px 12px}.btn:hover{border-color:#007d69}.primary{background:var(--green);color:#fff;border-color:var(--green)}.primary:hover{background:#004e42}.mini{font-size:.86rem;padding:5px 8px}input,select,textarea{background:#fff;color:inherit;border:1px solid #baccc5;border-radius:8px;padding:9px 10px;min-width:0;width:100%}textarea{resize:vertical}label{display:grid;gap:5px;font-size:.92rem;font-weight:650}input[type=checkbox]{width:auto}label:has(input[type=checkbox]){display:flex;align-items:center}.form{display:grid;gap:12px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.table{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:12px 10px;border-bottom:1px solid var(--border)}th{font-size:.85rem;color:var(--muted);white-space:nowrap}.row{padding:12px 0;border-top:1px solid var(--border)}.row:first-of-type{border-top:0}.row p{margin:.25rem 0}.chat{max-height:370px;min-height:160px;overflow:auto;display:grid;align-content:start;gap:10px;margin:10px 0 16px}.bubble{max-width:90%;border-radius:12px;background:#e9f5ef;padding:10px 14px;white-space:pre-line;overflow-wrap:anywhere}.bubble.user{justify-self:end;background:#e6ebf3}.error{color:#a12323;min-height:1em;margin:0}.notice{background:#e6f3ed;border-radius:9px;padding:10px 14px}dialog{max-width:min(calc(100% - 22px),620px);width:100%;max-height:90vh;overflow:auto;border:1px solid var(--border);border-radius:15px;padding:22px;color:inherit}dialog::backdrop{background:#0d2725a0}.search{max-width:360px}.topgap{margin-top:15px}details summary{cursor:pointer;color:var(--green)}
+@media(max-width:840px){.shell{display:block}aside{padding:15px}nav{display:flex;gap:4px;overflow:auto;margin-top:12px}nav button{white-space:nowrap}main{padding-top:24px}.grids{grid-template-columns:1fr}}@media(max-width:600px){.stats,.lanes,.split{grid-template-columns:1fr}.card,.stat{padding:14px}}
+.calendar-scroll{overflow-x:auto;padding-bottom:5px}.week{display:grid;grid-template-columns:repeat(7,minmax(122px,1fr));min-width:854px;gap:6px}.week-day{background:#f4f7f6;border:1px solid var(--border);border-radius:10px;min-height:210px;padding:7px}.week-day.selected{border-color:#258d78;background:#edf8f3}.day-pick{width:100%;text-align:left}.calendar-event{border:0;border-left:4px solid var(--event);background:var(--tint);width:100%;text-align:left;border-radius:7px;padding:8px;margin-top:7px;overflow-wrap:anywhere;color:#192a2b}.calendar-event:hover{box-shadow:inset 0 0 0 1px var(--event)}.calendar-event small,.calendar-event strong{display:block}.calendar-event small{margin-top:3px}.worker-0{--event:#00785e;--tint:#ddf2eb}.worker-1{--event:#235cbe;--tint:#e4edff}.worker-2{--event:#9b510a;--tint:#fff0df}.social{--event:#8336ae;--tint:#f1e6fa}.legend{display:flex;gap:8px 16px;flex-wrap:wrap;margin:12px 0}.legend span{display:flex;align-items:center;gap:5px;font-size:.88rem}.legend span::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--event)}.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.filters select{width:auto}.worker-summary{display:grid;gap:8px;font-size:.9rem}.worker-summary p{margin:0}.selected-worker{border-color:#258d78}.warning{background:#fff0d9;color:#773d06}.job-data{display:grid;grid-template-columns:140px 1fr;gap:7px 12px;margin:10px 0 18px}.job-data dt{font-weight:700}.job-data dd{margin:0;overflow-wrap:anywhere}.board{margin-top:12px}.board .lane{min-height:130px}.board .appointment{border-left-color:#8336ae}
+@media(max-width:600px){.job-data{grid-template-columns:105px 1fr}}
+</style>
+</head>
+<body>
+<div class="shell"><aside><div class="brand">Brillo <span>a Domicilio</span></div><span class="sub">Madrid · CRM de demostración</span><nav aria-label="Secciones" id="nav"></nav></aside>
+<main id="main"></main></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<script>
+'use strict';
+const services = {
+  exterior: {name:'Exterior', duration:45, price:35},
+  completo: {name:'Completo', duration:75, price:59},
+  detalle: {name:'Detalle interior', duration:120, price:89}
+};
+const areas = {norte:'Madrid Norte', noroeste:'Madrid Noroeste', oeste:'Madrid Oeste'};
+const workers = ['Lucía', 'Álex', 'Hugo'];
+const socialOwner = 'Paula';
+const socialStages = ['Pendiente','En curso','Hecha'];
+const socialTypes = ['Guion','Grabación','Edición','Publicación','Revisión'];
+const buffer = 30;
+const opening = 9 * 60;
+const closing = 18 * 60;
+const bonusTotal = 4;
+const bonusPrice = 199;
+const storageKey = 'brillo-crm-esic-v1';
+const madridClock = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',dateStyle:'short',timeStyle:'short'});
+const localNow = () => madridClock.format(new Date()).replace(' ','T');
+const today = () => localNow().slice(0,10);
+function shift(day, offset) {
+  const date = new Date(day+'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate()+offset);
+  return date.toISOString().slice(0,10);
+}
+const dateLabel = day => new Intl.DateTimeFormat('es-ES',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(day+'T12:00Z'));
+const minutes = time => Number(time.split(':')[0])*60 + Number(time.split(':')[1]);
+const clock = min => String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');
+const money = value => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(value);
+const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2);
+const normalize = input => String(input).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const h = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && shift(value,0) === value;
+const validTime = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+function seedSocialTasks(piece) {
+  return [
+    {id:'s1',title:'Preparar guion y lista de planos',type:'Guion',day:today(),status:'En curso',piece,notes:'Grabar el antes y después desde el mismo ángulo.'},
+    {id:'s2',title:'Grabar el antes y después',type:'Grabación',day:shift(today(),1),status:'Pendiente',piece,notes:'Coordinar la llegada con Lucía.'},
+    {id:'s3',title:'Editar el reel y preparar el texto',type:'Edición',day:shift(today(),2),status:'Pendiente',piece,notes:''}
+  ];
+}
+function seed() {
+  const names = ['Marta Vega','Pablo Ruiz','Clara León','Irene Ríos','Gonzalo Cruz','Natalia Paz','David Cano','Sara Lago','Álvaro Gil','Nuria Sol','Luis Roca','Ana Sanz','Jorge Vidal','Emma Arias','Lucas Casas','Sofía Mora','Elena Pardo','Diego Serra','Laura Rey','Adrián Vela','Inés Rojo','Eva Vivas'];
+  const models = ['Toyota Yaris','SEAT León','Kia Sportage','Volvo XC40','Renault Clio','BMW Serie 3','Mazda CX-30'];
+  const clients = names.map((name,i)=>({id:'c'+i,name,email:'cliente'+(i+1)+'@example.com',area:Object.keys(areas)[i%3],vehicles:[models[i%models.length]],site:'Entrada privada · dirección ficticia '+(i+1),marketing:i%4!==2,bonus:i===0?3:0,notes:i===0?'Prefiere citas por la mañana.':''}));
+  clients[0].vehicles.push('MINI Cooper');
+  const jobs = clients.map((c,i)=>({id:'h'+i,client:c.id,vehicle:c.vehicles[0],service:Object.keys(services)[i%3],day:shift(today(),i<10?-55-i:-2-i%9),time:'11:00',worker:i%3,status:'Completado',price:services[Object.keys(services)[i%3]].price,paidOn:shift(today(),i<10?-55-i:-2-i%9),channel:'Web',site:c.site,area:c.area,film:'Sin permiso',useBonus:false}));
+  for(let i=0;i<3;i++){
+    const c=clients[12+i];
+    jobs.push({id:'d'+i,client:c.id,vehicle:c.vehicles[0],service:'completo',day:shift(today(),1),time:'10:00',worker:i,status:'Confirmado',price:59,paidOn:'',channel:i===1?'WhatsApp':'Web',site:c.site,area:c.area,film:i===0?'Autorizado':'Pendiente',useBonus:false});
+  }
+  const c=clients[13];
+  jobs.find(j=>j.id==='h13').operation={notes:'Acceso por la entrada lateral.',issue:'La persona de contacto tardó en abrir.',resolved:true};
+  return {clients,jobs,activity:[{id:'t1',client:c.id,type:'Contacto',body:'Pidió precios para una limpieza exterior.',day:today(),done:true},{id:'t2',client:'c0',type:'Seguimiento',body:'Consultar si quiere usar un lavado de su bono.',day:shift(today(),1),done:false},{id:'t3',client:'c4',type:'Oferta',body:'Proponer lavado completo con un 10 % de descuento.',day:today(),done:false}],content:[{id:'r1',job:'d0',title:'Antes y después de un lavado completo',channel:'Instagram',day:shift(today(),3),status:'Planificado'}],bonusPayments:[{client:'c0',day:shift(today(),-1),amount:bonusPrice}]};
+}
+function readState(){
+  try {
+    const value=localStorage.getItem(storageKey);
+    const state=value?JSON.parse(value):seed();
+    state.socialTasks ??= seedSocialTasks(state.content.some(c=>c.id==='r1')?'r1':'');
+    return state;
+  }
+  catch {return seed();}
+}
+let db=readState();
+let page='Resumen';
+let agendaDay=shift(today(),1);
+let agendaView='week';
+let calendarFilter='all';
+let teamDay=agendaDay;
+let selectedWorker=0;
+let workerFilter='week';
+let search='';
+let chatDraft={};
+let messages=[{text:'Hola. ¿Qué lavado necesitas, en qué zona de Madrid y cuándo te viene bien? También necesito saber si podemos trabajar en una entrada, patio o parcela privada al aire libre.'}];
+let chatBusy=false;
+let pending=null;
+let apiCode='';
+let chatMode='Demostración con reglas';
+const main=document.querySelector('#main');
+const dialog=document.querySelector('#dialog');
+const pages=['Resumen','Calendario','Equipo','Clientes','Asistente','Seguimientos','Redes sociales'];
+const headings={
+  Resumen:['Operaciones de hoy','Revisa los cobros, las reservas y los seguimientos del equipo.'],
+  Calendario:['Calendario','Consulta lavados, grabaciones y publicaciones. Abre cualquier cita para ver su ficha.'],
+  Equipo:['Equipo de operaciones','Consulta los servicios asignados y el seguimiento de cada operario.'],
+  Clientes:['Clientes y vehículos','Consulta el historial y las preferencias de cada hogar.'],
+  Asistente:['Asistente de reservas','Recoge los datos de la cita y propone un hueco en la agenda.'],
+  Seguimientos:['Seguimientos y ofertas','Gestiona contactos, presupuestos y oportunidades de fidelización.'],
+  'Redes sociales':['Redes sociales','Gestiona las tareas de Paula y las publicaciones que tiene planificadas.']
+};
+function save(){
+  try {localStorage.setItem(storageKey,JSON.stringify(db));}
+  catch {document.querySelector('#storage').textContent='El navegador solo permite guardar cambios durante esta sesión.';}
+}
+const btn=(label,action,value='',className='')=>'<button type="button" class="btn '+className+'" data-action="'+action+'" data-value="'+h(value)+'">'+h(label)+'</button>';
+const optionList=(items,selected)=>items.map(([value,label])=>'<option value="'+h(value)+'" '+(value===String(selected)?'selected':'')+'>'+h(label)+'</option>').join('');
+const clientBy=id=>db.clients.find(c=>c.id===id);
+const serviceLabel=id=>services[id].name;
+const clientOptions=()=>db.clients.map(c=>[c.id,c.name]);
+const dateTime=job=>job.day+'T'+job.time;
+const future=job=>dateTime(job)>localNow();
+const weekStart = day => shift(day,-((new Date(day+'T12:00Z').getUTCDay()+6)%7));
+const weekRange = day => [weekStart(day),shift(weekStart(day),6)];
+const byDate = (a,b) => dateTime(a).localeCompare(dateTime(b));
+const operationalStatus = j => j.status==='Confirmado'&&j.operation?.startedAt?'En curso':j.status;
+const openIssue = j => Boolean(j.operation?.issue&&!j.operation.resolved);
+const sessionLabel = value => value ? dateLabel(value.slice(0,10))+' · '+value.slice(11,16) : 'Sin registrar';
+const timeSpan = j => j.time+'–'+clock(minutes(j.time)+services[j.service].duration);
+function eligibleForOffer(client){
+  if(!client.marketing) return false;
+  const jobs=db.jobs.filter(j=>j.client===client.id);
+  const previous=jobs.filter(j=>j.status==='Completado').map(j=>j.day).sort().at(-1);
+  return Boolean(previous && previous<=shift(today(),-45) && !jobs.some(j=>j.status==='Confirmado'&&future(j)));
+}
+function available(day,time,service,skipId){
+  if(!validDate(day)||!validTime(time)||!services[service]||day+'T'+time<=localNow()) return [];
+  const start=minutes(time);
+  const end=start+services[service].duration+buffer;
+  if(start<opening||end>closing) return [];
+  return workers.map((_,i)=>i).filter(worker=>!db.jobs.some(j=>{
+    if(j.id===skipId||j.day!==day||j.worker!==worker||j.status==='Cancelado') return false;
+    const existingStart=minutes(j.time);
+    return start<existingStart+services[j.service].duration+buffer && existingStart<end;
+  }));
+}
+function nextSlot(day, time, service){
+  const start=Math.max(opening,minutes(time)+15);
+  for(let d=0;d<8;d++){
+    for(let m=d===0?Math.ceil(start/15)*15:opening;m<closing;m+=15){
+      const candidate={day:shift(day,d),time:clock(m)};
+      if(available(candidate.day,candidate.time,service).length) return candidate;
+    }
+  }
+  return null;
+}
+function jobCard(j){
+  return '<article class="appointment"><strong>'+h(timeSpan(j))+' · '+h(clientBy(j.client)?.name)+'</strong><p>'+h(serviceLabel(j.service))+' · '+h(j.vehicle)+'</p><p class="muted">'+h(areas[j.area])+' · '+h(j.channel)+'</p><span class="chip">'+h(operationalStatus(j))+'</span> '+(openIssue(j)?'<span class="chip warning">Incidencia abierta</span> ':'')+btn('Ver servicio','job',j.id,'mini')+'</article>';
+}
+function calendarEvent(title,detail,action,id,kind){
+  return '<button type="button" class="calendar-event '+kind+'" data-action="'+action+'" data-value="'+h(id)+'"><strong>'+h(title)+'</strong><small>'+h(detail)+'</small></button>';
+}
+function socialEvents(day){
+  const posts=db.content.filter(c=>c.day===day).map(c=>calendarEvent('Publicación · '+c.channel,c.title+' · '+c.status,'content',c.id,'social'));
+  const shoots=db.content.flatMap(c=>{
+    const job=db.jobs.find(j=>j.id===c.job);
+    return job?.day===day&&job.status!=='Cancelado'&&job.film==='Autorizado'
+      ?[calendarEvent(job.time+' · Grabación',c.title+' · '+socialOwner,'content',c.id,'social')]:[];
+  });
+  return [...shoots,...posts];
+}
+function calendarDay(day,weekly){
+  const washes=db.jobs.filter(j=>j.day===day&&j.status!=='Cancelado').sort(byDate);
+  const showSocial=calendarFilter==='all'||calendarFilter==='social';
+  const washEvents=washes.filter(j=>calendarFilter==='all'||calendarFilter==='worker-'+j.worker);
+  if(weekly) {
+    const cards=washEvents.map(j=>calendarEvent(j.time+' · '+workers[j.worker],serviceLabel(j.service)+' · '+areas[j.area]+' · '+operationalStatus(j),'job',j.id,'worker-'+j.worker));
+    return '<div class="week-day '+(day===agendaDay?'selected':'')+'">'+btn(dateLabel(day)+(day===today()?' · Hoy':''),'calendar-day',day,'day-pick')+cards.join('')+(showSocial?socialEvents(day).join(''):'')+'</div>';
+  }
+  const lanes=workers.map((w,i)=>({w,i})).filter(({i})=>calendarFilter==='all'||calendarFilter==='worker-'+i)
+    .map(({w,i})=>'<section class="lane"><h3>'+w+'</h3>'+(washEvents.filter(j=>j.worker===i).map(jobCard).join('')||'<p class="muted">Sin servicios</p>')+'</section>').join('');
+  const social=showSocial?'<section class="card"><h3>Grabaciones y publicaciones</h3>'+(socialEvents(day).join('')||'<p class="muted">Sin eventos de redes.</p>')+'</section>':'';
+  return (lanes?'<div class="lanes">'+lanes+'</div>':'')+social;
+}
+function agenda(){
+  const [first,last]=weekRange(agendaDay);
+  const weekly=agendaView==='week';
+  const stride=weekly?7:1;
+  const period=weekly?dateLabel(first)+' – '+dateLabel(last):dateLabel(agendaDay);
+  const filters=[['all','Todos los eventos'],...workers.map((w,i)=>['worker-'+i,w]),['social','Solo redes sociales']];
+  const legend=workers.map((w,i)=>'<span class="worker-'+i+'">'+w+'</span>').join('')+'<span class="social">Redes sociales</span>';
+  return '<section class="card"><div class="toolbar"><div class="actions">'+btn('Anterior','day',-stride,'mini')+btn('Hoy','calendar-today','','mini')+btn('Siguiente','day',stride,'mini')+'<strong>'+h(period)+'</strong></div>'+btn('Nueva reserva','manual','','primary')+'</div><div class="filters topgap"><label>Fecha<input id="agenda-date" type="date" value="'+agendaDay+'"></label><label>Vista<select id="agenda-view">'+optionList([['week','Semana'],['day','Día']],agendaView)+'</select></label><label>Mostrar<select id="calendar-filter">'+optionList(filters,calendarFilter)+'</select></label></div><div class="legend">'+legend+'</div>'+
+    (weekly?'<div class="calendar-scroll" tabindex="0" aria-label="Calendario semanal, desplazable horizontalmente"><div class="week">'+Array.from({length:7},(_,i)=>calendarDay(shift(first,i),true)).join('')+'</div></div>':calendarDay(agendaDay,false))+
+    '<p class="muted">Horario 09:00–18:00 · 30 min reservados para cada desplazamiento</p></section>';
+}
+function team(){
+  const [first,last]=weekRange(teamDay);
+  const period=workerFilter==='week'?dateLabel(first)+' – '+dateLabel(last):'Todos los servicios';
+  const jobs=db.jobs.filter(j=>workerFilter==='all'||j.day>=first&&j.day<=last);
+  const cards=workers.map((name,i)=>{
+    const assigned=jobs.filter(j=>j.worker===i);
+    const count=status=>assigned.filter(j=>operationalStatus(j)===status).length;
+    return '<section class="stat '+(selectedWorker===i?'selected-worker':'')+'"><h2>'+name+'</h2><div class="worker-summary"><p>'+count('Confirmado')+' pendientes · '+count('En curso')+' en curso</p><p>'+count('Completado')+' completados · '+count('Cancelado')+' cancelados</p><p>'+assigned.filter(openIssue).length+' incidencias abiertas</p></div><div class="topgap">'+btn('Ver trabajos de '+name,'worker',i,selectedWorker===i?'primary':'')+'</div></section>';
+  }).join('');
+  const rows=jobs.filter(j=>j.worker===selectedWorker).sort(byDate).map(j=>{
+    const client=clientBy(j.client);
+    return '<tr><td>'+h(dateLabel(j.day))+'<br>'+h(timeSpan(j))+'</td><td><strong>'+h(client?.name)+'</strong><br>'+h(j.vehicle)+' · '+h(serviceLabel(j.service))+'</td><td>'+h(j.site)+'<br><small class="muted">'+h(areas[j.area])+'</small></td><td><span class="chip">'+h(operationalStatus(j))+'</span>'+(openIssue(j)?' <span class="chip warning">Incidencia abierta</span>':'')+'</td><td>'+btn('Abrir trabajo','job',j.id,'mini')+'</td></tr>';
+  }).join('')||'<tr><td colspan="5">No hay trabajos en este periodo.</td></tr>';
+  return '<div class="filters"><label>Semana de referencia<input type="date" id="team-date" value="'+teamDay+'"></label><label>Periodo<select id="team-filter">'+optionList([['week','Semana seleccionada'],['all','Todo el historial']],workerFilter)+'</select></label><strong>'+h(period)+'</strong></div><div class="stats topgap">'+cards+'</div><section class="card"><h2>Trabajos de '+workers[selectedWorker]+'</h2><div class="table"><table><thead><tr><th>Horario previsto</th><th>Cliente y servicio</th><th>Dirección</th><th>Estado</th><th>Seguimiento</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
+}
+function taskRows(tasks){
+  return tasks.map(t=>'<div class="row toolbar"><div><strong>'+h(t.type)+' · '+h(clientBy(t.client)?.name)+'</strong><p>'+h(t.body)+'</p><small class="muted">'+h(dateLabel(t.day))+' · '+(t.done?'Hecho':'Pendiente')+'</small></div>'+btn(t.done?'Reabrir':'Marcar hecho','task-toggle',t.id,'mini')+'</div>').join('')||'<p class="muted">Sin seguimientos.</p>';
+}
+function dashboard(){
+  const month=today().slice(0,7);
+  const income=db.jobs.filter(j=>j.paidOn?.startsWith(month)).reduce((sum,j)=>sum+j.price,0)+db.bonusPayments.filter(p=>p.day.startsWith(month)).reduce((sum,p)=>sum+p.amount,0);
+  const alerts=db.clients.filter(eligibleForOffer).length;
+  const upcomingDay=shift(today(),1);
+  const nextDayJobs=db.jobs.filter(j=>j.day===upcomingDay&&j.status==='Confirmado');
+  return '<div class="stats"><div class="stat">Cobrado este mes<strong>'+money(income)+'</strong><small>Servicios y bonos prepagados</small></div><div class="stat">Reservas para mañana<strong>'+nextDayJobs.length+'</strong><small>'+h(dateLabel(upcomingDay))+' · '+new Set(nextDayJobs.map(j=>j.worker)).size+' de 3 operarios asignados</small></div><div class="stat">Clientes para recuperar<strong>'+alerts+'</strong><small>45 días o más, sin cita y con permiso comercial</small></div></div><div class="grids"><section class="card"><div class="toolbar"><h2>Agenda de mañana</h2>'+btn('Abrir agenda','tomorrow')+'</div>'+ (nextDayJobs.map(jobCard).join('')||'<p class="muted">Sin reservas confirmadas.</p>')+'</section><section class="card"><h2>Próximos seguimientos</h2>'+taskRows(db.activity.filter(t=>!t.done).sort((a,b)=>a.day.localeCompare(b.day)).slice(0,4))+'</section></div>';
+}
+function clientRows(){
+  const rows=db.clients.filter(c=>normalize([c.name,c.email,...c.vehicles,areas[c.area]].join(' ')).includes(normalize(search)));
+  return rows.map(c=>'<tr><td><strong>'+h(c.name)+'</strong><br><small class="muted">'+h(c.email)+'</small></td><td>'+h(c.vehicles.join(', '))+'</td><td>'+h(areas[c.area])+'</td><td>'+c.bonus+' / 4</td><td>'+btn('Abrir ficha','client',c.id,'mini')+'</td></tr>').join('')||'<tr><td colspan="5">Sin resultados.</td></tr>';
+}
+function clients(){
+  return '<section class="card"><div class="toolbar"><input type="search" id="client-search" class="search" aria-label="Buscar clientes" placeholder="Nombre, vehículo, email o zona" value="'+h(search)+'">'+btn('Nuevo cliente','client-edit','','primary')+'</div><div class="table"><table><thead><tr><th>Cliente</th><th>Vehículos</th><th>Zona</th><th>Bono</th><th>Ficha</th></tr></thead><tbody id="client-rows">'+clientRows()+'</tbody></table></div></section>';
+}
+function followups(){
+  const candidates=db.clients.filter(eligibleForOffer);
+  return '<div class="grids"><section class="card"><div class="toolbar"><h2>Actividad comercial</h2>'+btn('Registrar actividad','task','','primary')+'</div>'+taskRows([...db.activity].sort((a,b)=>Number(a.done)-Number(b.done)||a.day.localeCompare(b.day)))+'</section><section class="card"><h2>Oportunidades de recuperación</h2>'+ (candidates.map(c=>'<div class="row toolbar"><strong>'+h(c.name)+'</strong>'+btn('Preparar oferta','offer',c.id,'mini')+'</div>').join('')||'<p class="muted">Sin oportunidades en este segmento.</p>')+'</section></div>';
+}
+function contentBoard(){
+  return '<section class="card"><div class="toolbar"><h2>Tareas de '+socialOwner+'</h2>'+btn('Nueva tarea de redes','social-task','','primary')+'</div><div class="lanes board">'+socialStages.map(stage=>{
+    const tasks=db.socialTasks.filter(t=>t.status===stage).sort((a,b)=>a.day.localeCompare(b.day));
+    return '<section class="lane"><h3>'+stage+' · '+tasks.length+'</h3>'+(tasks.map(t=>{
+      const piece=db.content.find(c=>c.id===t.piece);
+      const job=db.jobs.find(j=>j.id===piece?.job);
+      const shoot=t.type==='Grabación'&&job;
+      const shootInfo=shoot?'<p>'+h(dateLabel(job.day))+' · '+h(job.time)+' · '+h(areas[job.area])+' · '+h(job.status==='Cancelado'?'Lavado cancelado':job.film)+'</p>':'';
+      return '<article class="appointment"><strong>'+h(t.title)+'</strong><p>'+h(t.type)+' · Fecha límite '+h(dateLabel(t.day))+'</p>'+(t.day<today()&&stage!=='Hecha'?'<span class="chip warning">Vencida</span>':'')+(piece?'<p>'+h(piece.title)+'</p>':'')+shootInfo+(t.notes?'<p class="muted">'+h(t.notes)+'</p>':'')+'<div class="actions">'+btn('Editar','social-task',t.id,'mini')+(stage==='Hecha'?'':btn(stage==='Pendiente'?'Empezar':'Completar','social-next',t.id,'mini'))+(shoot?btn('Ver lavado','job',job.id,'mini'):'')+'</div></article>';
+    }).join('')||'<p class="muted">Sin tareas</p>')+'</section>';
+  }).join('')+'</div></section>';
+}
+function contents(){
+  return contentBoard()+'<section class="card"><div class="toolbar"><h2>Publicaciones</h2>'+btn('Nueva pieza','content','','primary')+'</div>'+([...db.content].sort((a,b)=>a.day.localeCompare(b.day)).map(c=>{
+    const j=db.jobs.find(j=>j.id===c.job);
+    const source=j?h(dateLabel(j.day))+' · '+h(j.time)+' · '+h(areas[j.area])+(j.status==='Cancelado'?' · Lavado cancelado':j.film!=='Autorizado'?' · Permiso '+h(j.film.toLowerCase()):' · Grabación autorizada'):'Sin lavado vinculado';
+    return '<div class="row toolbar"><div><strong>'+h(c.title)+'</strong><p>'+h(c.channel)+' · '+h(dateLabel(c.day))+' · '+h(c.status)+'</p><small class="muted">'+source+'</small></div>'+btn('Editar pieza','content',c.id,'mini')+'</div>';
+  }).join('')||'<p class="muted">Sin publicaciones planificadas.</p>')+'</section>';
+}
+function assistant(){
+  return '<div class="grids"><section class="card"><div class="toolbar"><h2>Chat de reservas</h2><span class="chip">'+h(chatMode)+'</span></div><div class="chat" id="chat" aria-live="polite">'+messages.map(m=>'<div class="bubble '+(m.user?'user':'')+'">'+h(m.text)+'</div>').join('')+'</div><form id="chat-form" class="form"><label>Mensaje<input name="message" id="chat-message" maxlength="500" placeholder="Ej. Completo, Madrid Norte, mañana a las 12, en mi patio privado" required '+(chatBusy?'disabled':'')+'></label><div class="actions"><button class="btn primary" '+(chatBusy?'disabled':'')+'>Enviar</button>'+btn('Reiniciar chat','chat-reset','','mini')+'</div></form>'+
+  (pending?'<div class="notice topgap"><strong>'+h(serviceLabel(pending.service))+' · '+h(dateLabel(pending.day))+' a las '+h(pending.time)+'</strong><p>'+h(areas[pending.area])+' · '+money(services[pending.service].price)+'</p>'+btn('Revisar y confirmar','chat-book','','primary')+'</div>':'')+
+  '</section><section class="card"><h2>Condiciones del servicio</h2><p>Se atienden domicilios con espacio privado al aire libre en Madrid Norte, Noroeste u Oeste.</p><p class="muted">Exterior '+money(35)+' · Completo '+money(59)+' · Detalle interior '+money(89)+'</p><p class="muted">Prueba con datos ficticios. El nombre, vehículo y dirección se añaden en la confirmación.</p><details><summary>Activar IA conectada</summary><form id="api-form" class="form topgap"><label>Código de acceso<input name="code" type="password" autocomplete="off" required></label><button class="btn">Conectar</button><p id="api-status" class="muted" aria-live="polite"></p></form></details></section></div>';
+}
+function render(){
+  document.querySelector('#nav').innerHTML=pages.map(p=>'<button type="button" data-action="go" data-value="'+p+'" '+(p===page?'aria-current="page"':'')+'>'+p+'</button>').join('');
+  const views={Resumen:dashboard,Calendario:agenda,Equipo:team,Clientes:clients,Asistente:assistant,Seguimientos:followups,'Redes sociales':contents};
+  const [title,description]=headings[page];
+  main.innerHTML='<header class="heading"><div><span class="eyebrow">'+page+'</span><h1>'+title+'</h1><p class="muted">'+description+'</p></div>'+(page==='Resumen'?btn('Abrir asistente','go','Asistente','primary'):'')+'</header>'+views[page]()+'<p id="storage" class="muted">Datos ficticios · Cambios guardados en este navegador</p>';
+  const chat=document.querySelector('#chat');
+  if(chat) chat.scrollTop=chat.scrollHeight;
+}
+function show(title,body){
+  if(dialog.open) dialog.close();
+  dialog.innerHTML='<div class="toolbar"><h2 id="dialog-title">'+h(title)+'</h2>'+btn('Cerrar','close','','mini')+'</div>'+body;
+  dialog.showModal();
+}
+const field=(label,name,attrs='',value='')=>'<label>'+label+'<input name="'+name+'" '+attrs+' value="'+h(value)+'"></label>';
+const select=(label,name,items,value)=>'<label>'+label+'<select name="'+name+'" required>'+optionList(items,value)+'</select></label>';
+const form=(type,fields,label='Guardar')=>'<form class="form" data-form="'+type+'">'+fields+'<p class="error" role="status"></p><div class="actions"><button class="btn primary">'+label+'</button></div></form>';
+const hidden=(name,value)=>'<input type="hidden" name="'+name+'" value="'+h(value)+'">';
+function clientView(id){
+  const c=clientBy(id);
+  const history=db.jobs.filter(j=>j.client===id).sort((a,b)=>dateTime(b).localeCompare(dateTime(a)));
+  show(c.name,'<p>'+h(c.email)+' · '+h(areas[c.area])+'<br>'+h(c.vehicles.join(', '))+'</p><p>'+h(c.site)+'<br>'+h(c.notes)+'</p><p><span class="chip">'+(c.marketing?'Acepta ofertas':'Sin permiso comercial')+'</span> <span class="chip">Bono '+c.bonus+' / 4</span></p><div class="actions">'+btn('Editar ficha','client-edit',id)+btn('Registrar actividad','task',id)+(c.bonus===0?btn('Registrar bono cobrado · '+money(bonusPrice),'bonus',id):'')+'</div><h3 class="topgap">Historial de lavados</h3>'+ (history.map(j=>'<div class="row toolbar"><span>'+h(dateLabel(j.day))+' · '+h(serviceLabel(j.service))+' · '+h(j.status)+'</span>'+btn('Ver','job',j.id,'mini')+'</div>').join('')||'<p class="muted">Sin lavados registrados.</p>')+'<h3 class="topgap">Contactos y tareas</h3>'+taskRows(db.activity.filter(t=>t.client===id)));
+}
+function clientEdit(id){
+  const c=clientBy(id)||{};
+  show(id?'Editar cliente':'Nuevo cliente',form('client',hidden('id',id)+field('Nombre','name','required maxlength="100"',c.name)+field('Correo ficticio','email','type="email" required',c.email)+select('Zona','area',Object.entries(areas),c.area)+field('Vehículos separados por comas','vehicles','required maxlength="180"',c.vehicles?.join(', '))+field('Dirección y acceso privado','site','required maxlength="140"',c.site)+field('Preferencias','notes','maxlength="200"',c.notes)+'<label><input type="checkbox" name="marketing" '+(c.marketing?'checked':'')+'> Permiso para recibir ofertas</label>'));
+}
+function bookingForm(proposal,j){
+  const selected=j?.client || clientOptions()[0][0];
+  const area=proposal?.area || j?.area || clientBy(selected).area;
+  const specs=proposal||j||{day:agendaDay,time:'10:00',service:'completo'};
+  const channel=proposal?'Web':j?.channel||'WhatsApp';
+  const controls=hidden('id',j?.id||'')+
+    select('Cliente','client',clientOptions(),selected)+select('Vehículo','vehicle',clientBy(selected).vehicles.map(x=>[x,x]),j?.vehicle)+
+    field('Dirección ficticia del servicio','site','required maxlength="140"',proposal?'':j?.site||clientBy(selected).site)+
+    '<div class="split">'+select('Zona','area',Object.entries(areas),area)+select('Servicio','service',Object.entries(services).map(([k,s])=>[k,s.name+' · '+money(s.price)]),specs.service)+'</div>'+
+    '<div class="split">'+field('Fecha','day','type="date" required',specs.day)+field('Hora','time','type="time" required',specs.time)+'</div>'+
+    '<div class="split">'+select('Operario','worker',[['auto','Asignación automática'],...workers.map((w,i)=>[String(i),w])],j?String(j.worker):'auto')+
+    select('Canal','channel',[['Web','Web'],['WhatsApp','WhatsApp'],['Teléfono','Teléfono']],channel)+'</div>'+
+    select('Permiso para grabar','film',['Pendiente','Autorizado','Sin permiso'].map(x=>[x,x]),j?.film||'Pendiente')+
+    field('Descuento en euros','discount','type="number" min="0" step="1"',j?services[j.service].price-j.price:0)+
+    '<label><input type="checkbox" name="useBonus" '+(j?.useBonus?'checked':'')+'> Usar bono (solo lavado Completo)</label>'+
+    '<label><input type="checkbox" name="apt" required '+(proposal||j?'checked':'')+'> El domicilio tiene espacio privado al aire libre</label>';
+  show(j?'Reprogramar servicio':'Confirmar reserva',form('booking',controls,j?'Guardar cambios':'Confirmar en agenda'));
+}
+function jobView(id){
+  const j=db.jobs.find(x=>x.id===id);
+  if(!j)return;
+  const client=clientBy(j.client);
+  const op=j.operation||{};
+  const values=[
+    ['Operario',workers[j.worker]],['Cliente',client?.name],['Correo',client?.email],
+    ['Vehículo',j.vehicle],['Lugar de acceso',j.site+' · '+areas[j.area]],
+    ['Horario previsto',dateLabel(j.day)+' · '+timeSpan(j)],['Estado',operationalStatus(j)],
+    ['Inicio real',sessionLabel(op.startedAt)],['Fin real',sessionLabel(op.finishedAt)],
+    ['Grabación',j.film],['Cobro',j.useBonus?'Cubierto por bono':money(j.price)+(j.paidOn?' · Cobrado':' · Pendiente')]
+  ];
+  if(client?.notes)values.push(['Preferencias',client.notes]);
+  if(op.notes)values.push(['Notas del servicio',op.notes]);
+  if(op.issue)values.push(['Incidencia '+(op.resolved?'resuelta':'abierta'),op.issue]);
+  const details='<dl class="job-data">'+values.map(([name,value])=>'<dt>'+h(name)+'</dt><dd>'+h(value)+'</dd>').join('')+'</dl>';
+  let controls=btn('Notas e incidencia','job-notes',id);
+  if(j.status==='Confirmado'){
+    if(!op.startedAt)controls+=btn('Reprogramar','reschedule',id)+btn('Iniciar trabajo','start-job',id);
+    controls+=btn(j.useBonus?'Completar y descontar bono':'Marcar completado','complete',id,'primary')+btn('Cancelar servicio','cancel-job',id);
+  }
+  else if(j.status==='Completado'&&!j.useBonus&&!j.paidOn) controls+=btn('Registrar cobro','paid',id,'primary');
+  show(serviceLabel(j.service),details+'<p id="job-error" class="error" role="status"></p><div class="actions">'+controls+'</div>');
+}
+function jobNotesForm(id){
+  const j=db.jobs.find(x=>x.id===id);
+  const op=j.operation||{};
+  show('Seguimiento del trabajo',form('job-notes',hidden('id',id)+'<label>Notas de acceso o del servicio<textarea name="notes" rows="3" maxlength="400">'+h(op.notes)+'</textarea></label><label>Incidencia<textarea name="issue" rows="3" maxlength="400">'+h(op.issue)+'</textarea></label><label><input type="checkbox" name="resolved" '+(op.resolved?'checked':'')+'> Incidencia resuelta</label>'));
+}
+function socialTaskForm(id){
+  const task=db.socialTasks.find(t=>t.id===id)||{};
+  const pieces=[['','Sin pieza vinculada'],...db.content.map(c=>[c.id,c.title])];
+  show(id?'Editar tarea de redes':'Nueva tarea de redes',form('social-task',hidden('id',id)+'<p class="muted">Responsable · '+socialOwner+'</p>'+field('Tarea','title','required maxlength="120"',task.title)+select('Tipo','type',socialTypes.map(x=>[x,x]),task.type)+field('Fecha límite','day','type="date" required',task.day||today())+select('Estado','status',socialStages.map(x=>[x,x]),task.status)+
+    '<label>Pieza vinculada<select name="piece">'+optionList(pieces,task.piece||'')+'</select></label><label>Notas<textarea name="notes" rows="3" maxlength="400">'+h(task.notes)+'</textarea></label>'));
+}
+function taskForm(id,offer=false){
+  const c=clientBy(id);
+  const history=db.jobs.filter(j=>j.client===id&&j.status==='Completado').sort((a,b)=>dateTime(b).localeCompare(dateTime(a)));
+  const last=history[0];
+  const message=offer&&last?'Proponer '+serviceLabel(last.service).toLowerCase()+' con 10 % de descuento. Última visita '+dateLabel(last.day)+'.':'';
+  show(offer?'Preparar oferta':'Registrar actividad',form('task',select('Cliente','client',clientOptions(),c?.id)+select('Tipo','type',['Contacto','Seguimiento','Presupuesto','Oferta','Incidencia'].map(x=>[x,x]),offer?'Oferta':'Seguimiento')+field('Fecha','day','type="date" required',today())+'<label>Detalle<textarea rows="3" name="body" required maxlength="300">'+h(message)+'</textarea></label><label><input type="checkbox" name="done"> Actividad realizada</label>'));
+}
+function contentForm(id){
+  const c=db.content.find(x=>x.id===id)||{};
+  const jobs=db.jobs.filter(j=>j.film==='Autorizado'&&j.status!=='Cancelado'||j.id===c.job);
+  show(id?'Editar pieza':'Planificar pieza',form('content',hidden('id',id)+field('Título','title','required maxlength="100"',c.title)+select('Canal','channel',['Instagram','TikTok','YouTube Shorts'].map(x=>[x,x]),c.channel)+field('Fecha de publicación','day','type="date" required',c.day||today())+select('Lavado vinculado','job',[['none','Sin lavado vinculado'],...jobs.map(j=>[j.id,dateLabel(j.day)+' '+j.time+' · '+areas[j.area]])],c.job||'none')+select('Estado','status',['Idea','Planificado','Grabado','Editado','Publicado'].map(x=>[x,x]),c.status||'Planificado')));
+}
+function parseDemo(message){
+  const s=normalize(message);
+  const draft={};
+  if(/\b(detalle|profund[oa]|tapiceria)\b/.test(s)) draft.service='detalle';
+  else if(/\b(completo|interior y exterior|exterior e interior)\b/.test(s)) draft.service='completo';
+  else if(/\bexterior\b/.test(s)) draft.service='exterior';
+  if(/\bnoroeste\b/.test(s)) draft.area='noroeste';
+  else if(/\bnorte\b/.test(s)) draft.area='norte';
+  else if(/\boeste\b/.test(s)) draft.area='oeste';
+  const date=s.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
+  if(date) draft.day=date;
+  else if(s.includes('pasado manana')) draft.day=shift(today(),2);
+  else if(/\bmanana\b/.test(s)&&!/de la manana/.test(s)) draft.day=shift(today(),1);
+  else if(/\bhoy\b/.test(s)) draft.day=today();
+  const time=s.match(/\b(\d{1,2}):(\d{2})\b/)||s.match(/(?:a la[s]? |^)(\d{1,2})(?: h|$|\b)/);
+  if(time){
+    let hour=Number(time[1]);
+    if(hour<12&&/de la tarde|\bpm\b/.test(s))hour+=12;
+    draft.time=String(hour).padStart(2,'0')+':'+(time[2]||'00');
+  }
+  if(/no (tengo|hay|dispongo de).*(patio|parcela|espacio|entrada)|en la calle|estacionamiento publico|garaje|parking/.test(s))draft.apt=false;
+  else if(/patio (privado|exterior)|\bmi patio\b|\bmi parcela\b|entrada privada|al aire libre|espacio privado/.test(s))draft.apt=true;
+  return draft;
+}
+async function requestAI(code,payload){
+  const response=await fetch('/api/interpret',{method:'POST',headers:{'Content-Type':'application/json','X-Demo-Code':code},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error('IA no disponible con este código');
+  return response.json();
+}
+function evaluateDraft(){
+  if(chatDraft.apt===false) return 'Ese espacio queda fuera de las condiciones del servicio. Podemos atenderte si dispones de una entrada, un patio o una parcela privada al aire libre.';
+  const fields=[];
+  if(!services[chatDraft.service])fields.push('el tipo de lavado (Exterior, Completo o Detalle interior)');
+  if(!areas[chatDraft.area])fields.push('la zona (Madrid Norte, Noroeste u Oeste)');
+  if(!validDate(chatDraft.day||''))fields.push('la fecha (hoy, mañana o AAAA-MM-DD)');
+  if(!validTime(chatDraft.time||''))fields.push('la hora (por ejemplo, 12:00)');
+  if(chatDraft.apt!==true)fields.push('si hay una entrada, patio o parcela privada al aire libre');
+  if(fields.length)return 'Para consultar la agenda me falta '+fields.join(', ')+'.';
+  const {day,time,service}=chatDraft;
+  if(available(day,time,service).length){
+    pending={...chatDraft};
+    return 'Hay un operario libre el '+dateLabel(day)+' a las '+time+'. Puedes revisar los datos y confirmar la cita.';
+  }
+  const origin=day<today()?today():day;
+  const alternative=nextSlot(origin,time,service);
+  if(alternative){
+    pending={...chatDraft,...alternative};
+    return 'A las '+time+' del '+dateLabel(day)+' no hay hueco para ese servicio. Te propongo '+dateLabel(alternative.day)+' a las '+alternative.time+'.';
+  }
+  return 'No he encontrado huecos cerca de esa fecha. Prueba con otro día u otra hora.';
+}
+const modalHandlers={
+  'job-notes'(data){
+    const j=db.jobs.find(j=>j.id===data.id);
+    if(!j)return 'Este trabajo ya no está disponible.';
+    j.operation={...j.operation,notes:data.notes.trim(),issue:data.issue.trim(),resolved:Boolean(data.issue.trim()&&data.resolved==='on')};
+    return null;
+  },
+  'social-task'(data){
+    const title=data.title.trim();
+    if(!title||!validDate(data.day))return 'Introduce una tarea y una fecha límite válidas.';
+    const values={title,type:data.type,day:data.day,status:data.status,piece:data.piece,notes:data.notes.trim()};
+    const task=db.socialTasks.find(t=>t.id===data.id);
+    if(task)Object.assign(task,values);
+    else db.socialTasks.push({id:uid(),...values});
+    return null;
+  },
+  client(data){
+    const existing=clientBy(data.id);
+    const vehicles=[...new Set(data.vehicles.split(',').map(x=>x.trim()).filter(Boolean))];
+    if(!vehicles.length||!data.name.trim()||!data.site.trim())return 'Completa el nombre, el vehículo y la dirección.';
+    const values={name:data.name.trim(),email:data.email.trim(),site:data.site.trim(),area:data.area,vehicles,marketing:data.marketing==='on',notes:data.notes.trim()};
+    if(existing) Object.assign(existing,values);
+    else db.clients.push({id:uid(),bonus:0,...values});
+    return null;
+  },
+  booking(data){
+    const client=clientBy(data.client);
+    if(!client||!client.vehicles.includes(data.vehicle)||!areas[data.area]||!services[data.service]||data.apt!=='on'||!data.site.trim())return 'Revisa el vehículo, la dirección y las condiciones del domicilio.';
+    const bonus=data.useBonus==='on';
+    const bonusReserved=db.jobs.filter(j=>j.id!==data.id&&j.client===client.id&&j.useBonus&&j.status==='Confirmado').length;
+    if(bonus&&(data.service!=='completo'||client.bonus<=bonusReserved))return 'El bono solo cubre lavados Completos y necesita saldo libre.';
+
+    const discount=Number(data.discount);
+    if(!Number.isInteger(discount)||discount<0||discount>services[data.service].price||(bonus&&discount>0))return 'Revisa el importe del descuento. El bono ya cubre el servicio.';
+    const slots=available(data.day,data.time,data.service,data.id);
+    const worker=data.worker==='auto'?slots[0]:Number(data.worker);
+    if(!slots.includes(worker)){
+      const alternate=validDate(data.day)&&validTime(data.time)?nextSlot(data.day,data.time,data.service):null;
+      return 'El operario o el horario elegido no está disponible.'+(alternate?' Próximo hueco '+dateLabel(alternate.day)+' a las '+alternate.time+'.':'');
+    }
+    const values={client:data.client,vehicle:data.vehicle,site:data.site.trim(),area:data.area,service:data.service,day:data.day,time:data.time,worker,channel:data.channel,film:data.film,price:bonus?0:services[data.service].price-discount,useBonus:bonus,status:'Confirmado',paidOn:''};
+    if(data.id)Object.assign(db.jobs.find(j=>j.id===data.id),values);
+    else db.jobs.push({id:uid(),...values});
+    agendaDay=data.day;
+    if(pending&&page==='Asistente'){
+      messages.push({text:'Reserva confirmada para '+dateLabel(data.day)+' a las '+data.time+' con '+workers[worker]+'. Ya aparece en la agenda.'});
+      pending=null;
+      chatDraft={};
+    }
+    calendarFilter='all';
+    page='Calendario';
+    return null;
+  },
+  task(data){
+    if(!data.body.trim())return 'Escribe un detalle para la actividad.';
+    if(data.type==='Oferta'&&!clientBy(data.client)?.marketing)return 'El cliente no tiene registrado el permiso comercial.';
+    db.activity.push({id:uid(),client:data.client,type:data.type,day:data.day,body:data.body.trim(),done:data.done==='on'});
+    return null;
+  },
+  content(data){
+    if(!data.title.trim())return 'Escribe un título para la pieza.';
+    const job=db.jobs.find(j=>j.id===data.job);
+    if(data.job!=='none'&&(!job||job.film!=='Autorizado'||job.status==='Cancelado'))return 'Selecciona un lavado activo con permiso de grabación.';
+    const values={title:data.title.trim(),channel:data.channel,day:data.day,job:job?.id||'',status:data.status};
+    if(data.id)Object.assign(db.content.find(c=>c.id===data.id),values);
+    else db.content.push({id:uid(),...values});
+    return null;
+  }
+};
+function updateJob(id,action){
+  const j=db.jobs.find(x=>x.id===id);
+  if(!j)return;
+  if(action==='start-job'){
+    if(j.status!=='Confirmado'||j.operation?.startedAt)return;
+    if(j.day!==today()){
+      dialog.querySelector('#job-error').textContent='El trabajo se puede iniciar el día de la reserva.';
+      return;
+    }
+    if(db.jobs.some(other=>other.id!==j.id&&other.worker===j.worker&&operationalStatus(other)==='En curso')){
+      dialog.querySelector('#job-error').textContent='El operario ya tiene un trabajo en curso. Ciérralo antes de iniciar otro.';
+      return;
+    }
+    j.operation={...j.operation,startedAt:localNow()};
+  }
+  if(action==='cancel-job'){
+    if(j.status!=='Confirmado')return;
+    if(!window.confirm('¿Cancelar este lavado y liberar el hueco?'))return;
+    j.status='Cancelado';
+  }
+  if(action==='complete'){
+    if(j.status!=='Confirmado')return;
+    if(future(j)&&!j.operation?.startedAt){dialog.querySelector('#job-error').textContent='El lavado todavía no ha empezado.';return;}
+    const client=clientBy(j.client);
+    if(j.useBonus&&client.bonus<1){dialog.querySelector('#job-error').textContent='El bono está agotado. Reprograma el servicio sin bono.';return;}
+    if(j.useBonus)client.bonus--;
+    j.status='Completado';
+    j.operation={...j.operation,finishedAt:localNow()};
+  }
+  if(action==='paid' && j.status==='Completado'&&!j.useBonus&&!j.paidOn)j.paidOn=today();
+  save();
+  render();
+  jobView(id);
+}
+const actions={
+  go(value){page=value;render();},
+  tomorrow(){agendaDay=shift(today(),1);calendarFilter='all';agendaView='day';actions.go('Calendario');},
+  'calendar-today'(){agendaDay=today();render();},
+  'calendar-day'(value){agendaDay=value;agendaView='day';render();},
+  worker(value){selectedWorker=Number(value);render();},
+  'job-notes':jobNotesForm,
+  'start-job'(id){updateJob(id,'start-job');},
+  'social-task':socialTaskForm,
+  'social-next'(id){
+    const task=db.socialTasks.find(t=>t.id===id);
+    if(!task||task.status==='Hecha')return;
+    task.status=socialStages[socialStages.indexOf(task.status)+1];
+    save();render();
+  },
+  day(value){agendaDay=shift(agendaDay,Number(value));render();},
+  manual(){bookingForm();},
+  close(){dialog.close();},
+  client:clientView,
+  'client-edit':clientEdit,
+  bonus(id){
+    const c=clientBy(id);
+    if(c.bonus || !window.confirm('¿Registrar un bono ya cobrado de '+money(bonusPrice)+'?'))return;
+    c.bonus=bonusTotal;
+    db.bonusPayments.push({client:id,day:today(),amount:bonusPrice});
+    save();render();clientView(id);
+  },
+  job:jobView,
+  reschedule(id){bookingForm(null,db.jobs.find(j=>j.id===id));},
+  complete(id){updateJob(id,'complete');},
+  'cancel-job'(id){updateJob(id,'cancel-job');},
+  paid(id){updateJob(id,'paid');},
+  task:taskForm,
+  offer(id){taskForm(id,true);},
+  'task-toggle'(id){
+    const t=db.activity.find(x=>x.id===id);
+    t.done=!t.done;save();render();
+    if(dialog.open)clientView(t.client);
+  },
+  content:contentForm,
+  'chat-book'(){if(pending)bookingForm(pending);},
+  'chat-reset'(){
+    if(chatBusy)return;
+    pending=null;chatDraft={};messages=messages.slice(0,1);render();
+  }
+};
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-action]');
+  if(button)actions[button.dataset.action]?.(button.dataset.value);
+});
+document.addEventListener('input',event=>{
+  if(event.target.id==='client-search'){search=event.target.value;document.querySelector('#client-rows').innerHTML=clientRows();}
+});
+document.addEventListener('change',event=>{
+  if(event.target.id==='agenda-date'&&validDate(event.target.value)){agendaDay=event.target.value;render();}
+  if(event.target.id==='agenda-view'){agendaView=event.target.value;render();}
+  if(event.target.id==='calendar-filter'){calendarFilter=event.target.value;render();}
+  if(event.target.id==='team-date'&&validDate(event.target.value)){teamDay=event.target.value;render();}
+  if(event.target.id==='team-filter'){workerFilter=event.target.value;render();}
+  const booking=event.target.closest('form[data-form="booking"]');
+  if(booking&&event.target.name==='client'){
+    const c=clientBy(event.target.value);
+    booking.elements.vehicle.innerHTML=optionList(c.vehicles.map(v=>[v,v]));
+    if(!(pending&&page==='Asistente')){
+      booking.elements.site.value=c.site;
+      booking.elements.area.value=c.area;
+    }
+  }
+});
+document.addEventListener('submit',async event=>{
+  const target=event.target;
+  const type=target.dataset.form;
+  if(type){
+    event.preventDefault();
+    const error=modalHandlers[type](Object.fromEntries(new FormData(target)));
+    if(error){target.querySelector('.error').textContent=error;return;}
+    dialog.close();save();render();
+    if(type==='job-notes')jobView(target.elements.id.value);
+    return;
+  }
+  if(target.id==='api-form'){
+    event.preventDefault();
+    const code=target.elements.code.value;
+    const status=target.querySelector('#api-status');
+    try{
+      await requestAI(code,{check:true});
+      apiCode=code;chatMode='IA conectada';if(page==='Asistente')render();
+    }catch{
+      status.textContent='Conexión no disponible. La demo con reglas sigue activa.';
+    }
+    return;
+  }
+  if(target.id!=='chat-form')return;
+  event.preventDefault();
+  const message=target.elements.message.value.trim();
+  if(!message||chatBusy)return;
+  chatBusy=true;pending=null;messages.push({text:message,user:true});render();
+  try{
+    let patch=parseDemo(message);
+    if(apiCode){
+      try{
+        const interpreted=await requestAI(apiCode,{message,day:today()});
+        patch=Object.fromEntries(Object.entries(interpreted).filter(([,value])=>value!==null));
+      }catch{
+        apiCode='';chatMode='Demostración con reglas';
+        messages.push({text:'La conexión de IA se ha interrumpido. Continúo en modo demostración.'});
+      }
+    }
+    chatDraft={...chatDraft,...patch};
+    messages.push({text:evaluateDraft()});
+  }finally{
+    chatBusy=false;render();
+    document.querySelector('#chat-message')?.focus();
+  }
+});
+render();
+</script>
+</body>
+</html>
