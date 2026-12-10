@@ -69,6 +69,12 @@ function seed() {
     const c=clients[12+i];
     jobs.push({id:'d'+i,client:c.id,vehicle:c.vehicles[0],service:'completo',day:shift(today(),1),time:'10:00',worker:i,status:'Confirmado',price:59,paidOn:'',channel:i===1?'WhatsApp':'Web',site:c.site,area:c.area,film:i===0?'Autorizado':'Pendiente',useBonus:false});
   }
+  for(let i=0;i<8;i++){
+    const c=clients[i];
+    const day=shift(today(),i===0?-49:-16-i*3);
+    const service=i%2?'completo':'exterior';
+    jobs.push({id:'h'+(22+i),client:c.id,vehicle:c.vehicles[0],service,day,time:'14:00',worker:i%3,status:'Completado',price:services[service].price,paidOn:day,channel:'Web',site:c.site,area:c.area,film:'Sin permiso',useBonus:false});
+  }
   const c=clients[13];
   jobs.find(j=>j.id==='h13').operation={notes:'Acceso por la entrada lateral.',issue:'La persona de contacto tardó en abrir.',resolved:true};
   return {clients,jobs,activity:[{id:'t1',client:c.id,type:'Contacto',body:'Pidió precios para una limpieza exterior.',day:today(),done:true},{id:'t2',client:'c0',type:'Seguimiento',body:'Consultar si quiere usar un lavado de su bono.',day:shift(today(),1),done:false},{id:'t3',client:'c4',type:'Oferta',body:'Proponer lavado completo con un 10 % de descuento.',day:today(),done:false}],content:[{id:'r1',job:'d0',title:'Antes y después de un lavado completo',channel:'Instagram',day:shift(today(),3),status:'Planificado'}],bonusPayments:[{client:'c0',day:shift(today(),-1),amount:bonusPrice}]};
@@ -78,11 +84,11 @@ function readState(){
     const value=localStorage.getItem(storageKey);
     const state=value?JSON.parse(value):seed();
     state.socialTasks ??= seedSocialTasks(state.content.some(c=>c.id==='r1')?'r1':'');
-    return state;
+    return extendState(state);
   }
-  catch {return seed();}
+  catch {return extendState(seed());}
 }
-let db=readState();
+
 let page='Resumen';
 let agendaDay=shift(today(),1);
 let agendaView='week';
@@ -99,8 +105,11 @@ let apiCode='';
 let chatMode='Demostración con reglas';
 const main=document.querySelector('#main');
 const dialog=document.querySelector('#dialog');
-const pages=['Resumen','Calendario','Equipo','Clientes','Asistente','Seguimientos','Redes sociales'];
+const pages=['Resumen','Calendario','Equipo','Clientes','Asistente','Seguimientos','Ofertas','Calidad','Modelo de datos','Redes sociales'];
 const headings={
+  Ofertas:['Ofertas y contacto','Prepara propuestas y registra comunicaciones desde el CRM.'],
+  Calidad:['Tiempos y satisfacción','Compara la duración real de los lavados con las valoraciones de clientes.'],
+  'Modelo de datos':['Modelo de datos','Consulta las entidades y cómo se relacionan.'],
   Resumen:['Operaciones de hoy','Revisa los cobros, las reservas y los seguimientos del equipo.'],
   Calendario:['Calendario','Consulta lavados, grabaciones y publicaciones. Abre cualquier cita para ver su ficha.'],
   Equipo:['Equipo de operaciones','Consulta los servicios asignados y el seguimiento de cada operario.'],
@@ -256,7 +265,7 @@ function assistant(){
 }
 function render(){
   document.querySelector('#nav').innerHTML=pages.map(p=>'<button type="button" data-action="go" data-value="'+p+'" '+(p===page?'aria-current="page"':'')+'>'+p+'</button>').join('');
-  const views={Resumen:dashboard,Calendario:agenda,Equipo:team,Clientes:clients,Asistente:assistant,Seguimientos:followups,'Redes sociales':contents};
+  const views={Resumen:summaryV2,Ofertas:offersPage,Calidad:qualityPage,'Modelo de datos':modelPage,Calendario:agenda,Equipo:team,Clientes:clients,Asistente:assistant,Seguimientos:followups,'Redes sociales':contents};
   const [title,description]=headings[page];
   main.innerHTML='<header class="heading"><div><span class="eyebrow">'+page+'</span><h1>'+title+'</h1><p class="muted">'+description+'</p></div>'+(page==='Resumen'?btn('Abrir asistente','go','Asistente','primary'):'')+'</header>'+views[page]()+'<p id="storage" class="muted">Datos ficticios · Cambios guardados en este navegador</p>';
   const chat=document.querySelector('#chat');
@@ -273,12 +282,12 @@ const form=(type,fields,label='Guardar')=>'<form class="form" data-form="'+type+
 const hidden=(name,value)=>'<input type="hidden" name="'+name+'" value="'+h(value)+'">';
 function clientView(id){
   const c=clientBy(id);
-  const history=db.jobs.filter(j=>j.client===id).sort((a,b)=>dateTime(b).localeCompare(dateTime(a)));
-  show(c.name,'<p>'+h(c.email)+' · '+h(areas[c.area])+'<br>'+h(c.vehicles.join(', '))+'</p><p>'+h(c.site)+'<br>'+h(c.notes)+'</p><p><span class="chip">'+(c.marketing?'Acepta ofertas':'Sin permiso comercial')+'</span> <span class="chip">Bono '+c.bonus+' / 4</span></p><div class="actions">'+btn('Editar ficha','client-edit',id)+btn('Registrar actividad','task',id)+(c.bonus===0?btn('Registrar bono cobrado · '+money(bonusPrice),'bonus',id):'')+'</div><h3 class="topgap">Historial de lavados</h3>'+ (history.map(j=>'<div class="row toolbar"><span>'+h(dateLabel(j.day))+' · '+h(serviceLabel(j.service))+' · '+h(j.status)+'</span>'+btn('Ver','job',j.id,'mini')+'</div>').join('')||'<p class="muted">Sin lavados registrados.</p>')+'<h3 class="topgap">Contactos y tareas</h3>'+taskRows(db.activity.filter(t=>t.client===id)));
+  const history=clientHistory(id);
+  show(c.name,clientOverview(c)+'<p>'+h(c.email)+' · '+h(areas[c.area])+'<br>'+h(c.vehicles.join(', '))+'</p><p>'+h(c.site)+'<br>'+h(c.notes)+'</p><p><span class="chip">'+(c.marketing?'Acepta ofertas':'Sin permiso comercial')+'</span> <span class="chip">Bono '+c.bonus+' / 4</span></p><div class="actions">'+btn('Editar ficha','client-edit',id)+btn('Registrar actividad','task',id)+(c.bonus===0?btn('Registrar bono cobrado · '+money(bonusPrice),'bonus',id):'')+'</div><h3 class="topgap">Historial de lavados</h3>'+ (history.map(j=>'<div class="row toolbar"><span>'+h(dateLabel(j.day))+' · '+h(serviceLabel(j.service))+' · '+h(j.status)+'</span>'+btn('Ver','job',j.id,'mini')+'</div>').join('')||'<p class="muted">Sin lavados registrados.</p>')+'<h3 class="topgap">Contactos y tareas</h3>'+taskRows(db.activity.filter(t=>t.client===id)));
 }
 function clientEdit(id){
   const c=clientBy(id)||{};
-  show(id?'Editar cliente':'Nuevo cliente',form('client',hidden('id',id)+field('Nombre','name','required maxlength="100"',c.name)+field('Correo ficticio','email','type="email" required',c.email)+select('Zona','area',Object.entries(areas),c.area)+field('Vehículos separados por comas','vehicles','required maxlength="180"',c.vehicles?.join(', '))+field('Dirección y acceso privado','site','required maxlength="140"',c.site)+field('Preferencias','notes','maxlength="200"',c.notes)+'<label><input type="checkbox" name="marketing" '+(c.marketing?'checked':'')+'> Permiso para recibir ofertas</label>'));
+  show(id?'Editar cliente':'Nuevo cliente',form('client',hidden('id',id)+field('Nombre','name','required maxlength="100"',c.name)+field('Correo ficticio','email','type="email" required',c.email)+select('Zona','area',Object.entries(areas),c.area)+field('Vehículos separados por comas','vehicles','required maxlength="180"',c.vehicles?.join(', '))+field('Dirección y acceso privado','site','required maxlength="140"',c.site)+field('Teléfono','phone','type="tel" maxlength="30"',c.phone)+field('Código postal','postal','maxlength="10"',c.postal)+field('Instrucciones de acceso','access','maxlength="140"',c.access)+field('Origen del cliente','origin','maxlength="80"',c.origin)+select('Canal preferido','preferred',[['Email','Email'],['WhatsApp','WhatsApp']],c.preferred)+field('Preferencias','notes','maxlength="200"',c.notes)+'<label><input type="checkbox" name="marketing" '+(c.marketing?'checked':'')+'> Permiso para recibir ofertas</label>'));
 }
 function bookingForm(proposal,j){
   const selected=j?.client || clientOptions()[0][0];
@@ -320,6 +329,7 @@ function jobView(id){
     controls+=btn(j.useBonus?'Completar y descontar bono':'Marcar completado','complete',id,'primary')+btn('Cancelar servicio','cancel-job',id);
   }
   else if(j.status==='Completado'&&!j.useBonus&&!j.paidOn) controls+=btn('Registrar cobro','paid',id,'primary');
+  if(j.status==='Completado')controls+=btn('Registrar duración y reseña','review',j.id);
   show(serviceLabel(j.service),details+'<p id="job-error" class="error" role="status"></p><div class="actions">'+controls+'</div>');
 }
 function jobNotesForm(id){
@@ -397,6 +407,7 @@ function evaluateDraft(){
   return 'No he encontrado huecos cerca de esa fecha. Prueba con otro día u otra hora.';
 }
 const modalHandlers={
+  offer:saveOffer,contact:saveContact,review:saveReview,
   'job-notes'(data){
     const j=db.jobs.find(j=>j.id===data.id);
     if(!j)return 'Este trabajo ya no está disponible.';
@@ -416,7 +427,7 @@ const modalHandlers={
     const existing=clientBy(data.id);
     const vehicles=[...new Set(data.vehicles.split(',').map(x=>x.trim()).filter(Boolean))];
     if(!vehicles.length||!data.name.trim()||!data.site.trim())return 'Completa el nombre, el vehículo y la dirección.';
-    const values={name:data.name.trim(),email:data.email.trim(),site:data.site.trim(),area:data.area,vehicles,marketing:data.marketing==='on',notes:data.notes.trim()};
+    const values={name:data.name.trim(),email:data.email.trim(),site:data.site.trim(),area:data.area,vehicles,phone:data.phone.trim(),postal:data.postal.trim(),access:data.access.trim(),origin:data.origin.trim(),preferred:data.preferred,marketing:data.marketing==='on',notes:data.notes.trim()};
     if(existing) Object.assign(existing,values);
     else db.clients.push({id:uid(),bonus:0,...values});
     return null;
@@ -500,6 +511,8 @@ function updateJob(id,action){
   jobView(id);
 }
 const actions={
+  offer:offerForm, contact(value){contactForm(value);}, 'offer-contact'(id){const o=db.offers.find(x=>x.id===id);if(o)contactForm(o.client,o);},
+  'offer-status':offerStatus, review:reviewForm,
   go(value){page=value;render();},
   tomorrow(){agendaDay=shift(today(),1);calendarFilter='all';agendaView='day';actions.go('Calendario');},
   'calendar-today'(){agendaDay=today();render();},
@@ -532,7 +545,6 @@ const actions={
   'cancel-job'(id){updateJob(id,'cancel-job');},
   paid(id){updateJob(id,'paid');},
   task:taskForm,
-  offer(id){taskForm(id,true);},
   'task-toggle'(id){
     const t=db.activity.find(x=>x.id===id);
     t.done=!t.done;save();render();
@@ -553,6 +565,8 @@ document.addEventListener('input',event=>{
   if(event.target.id==='client-search'){search=event.target.value;document.querySelector('#client-rows').innerHTML=clientRows();}
 });
 document.addEventListener('change',event=>{
+  if(event.target.id==='quality-service'){qualityService=event.target.value;render();}
+  if(event.target.id==='quality-worker'){qualityWorker=event.target.value;render();}
   if(event.target.id==='agenda-date'&&validDate(event.target.value)){agendaDay=event.target.value;render();}
   if(event.target.id==='agenda-view'){agendaView=event.target.value;render();}
   if(event.target.id==='calendar-filter'){calendarFilter=event.target.value;render();}
@@ -576,7 +590,7 @@ document.addEventListener('submit',async event=>{
     const error=modalHandlers[type](Object.fromEntries(new FormData(target)));
     if(error){target.querySelector('.error').textContent=error;return;}
     dialog.close();save();render();
-    if(type==='job-notes')jobView(target.elements.id.value);
+    if(type==='job-notes'||type==='review')jobView(target.elements.id.value);
     return;
   }
   if(target.id==='api-form'){
@@ -614,6 +628,172 @@ document.addEventListener('submit',async event=>{
     document.querySelector('#chat-message')?.focus();
   }
 });
+let qualityService='completo';
+let qualityWorker='all';
+const serviceOptions=()=>Object.keys(services).map(id=>[id,serviceLabel(id)]);
+const channels=[['Email','Email'],['WhatsApp','WhatsApp']];
+const average=values=>values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+const display=(value,digits=0)=>value==null?'—':value.toLocaleString('es-ES',{maximumFractionDigits:digits});
+const clientHistory=id=>db.jobs.filter(j=>j.client===id).sort((a,b)=>dateTime(b).localeCompare(dateTime(a)));
+const completed=id=>clientHistory(id).filter(j=>j.status==='Completado');
+function extendState(state){
+  state.offers ??= [];
+  state.contacts ??= [];
+  if(!state.reviews){
+    state.reviews=[];
+    const demoJobs=state.jobs.filter(j=>/^h\d+$/.test(j.id)&&j.status==='Completado');
+    demoJobs.forEach((j,i)=>{
+      const duration=services[j.service].duration-14+(i*7)%29;
+      j.operation={...j.operation,demoMinutes:duration};
+      const rating=3+Math.min(2,Math.floor(((i*7)%29+(i%3)*3)/11));
+      state.reviews.push({job:j.id,rating,score:[6,8,9,10][(i+Math.floor(i/3))%4],comment:['Buen acabado exterior.','Llegó a la hora acordada.','Puede mejorar el secado.'][i%3],day:j.day});
+    });
+  }
+  return state;
+}
+function jobMinutes(j){
+  const op=j.operation||{};
+  if(op.startedAt&&op.finishedAt){
+    const value=(Date.parse(op.finishedAt+'Z')-Date.parse(op.startedAt+'Z'))/60000;
+    return value>0?value:null;
+  }
+  return op.measuredMinutes ?? op.demoMinutes ?? null;
+}
+function clientMetrics(id){
+  const jobs=completed(id);
+  const receipts=jobs.filter(j=>j.paidOn&&!j.useBonus);
+  const spend=receipts.reduce((sum,j)=>sum+j.price,0)+db.bonusPayments.filter(p=>p.client===id).reduce((sum,p)=>sum+p.amount,0);
+  const favorite=Object.keys(services).sort((a,b)=>jobs.filter(j=>j.service===b).length-jobs.filter(j=>j.service===a).length)[0];
+  return {jobs,spend,ticket:average(receipts.map(j=>j.price)),favorite:jobs.length?favorite:'completo'};
+}
+const panel=(title,body)=>'<section class="card"><h2>'+title+'</h2>'+body+'</section>';
+const stat=(label,value,detail)=>'<div class="stat">'+h(label)+'<strong>'+h(value)+'</strong><small>'+h(detail)+'</small></div>';
+const textArea=(label,name,value,required=false)=>'<label>'+label+'<textarea name="'+name+'" rows="3" maxlength="700" '+(required?'required':'')+'>'+h(value)+'</textarea></label>';
+const rows=(items,renderRow,empty)=>items.map(renderRow).join('')||'<p class="muted">'+empty+'</p>';
+function clientOverview(c){
+  const m=clientMetrics(c.id);
+  const reviews=db.reviews.filter(r=>m.jobs.some(j=>j.id===r.job));
+  const addresses=[...new Set([c.site,...clientHistory(c.id).map(j=>j.site)].filter(Boolean))];
+  return '<div class="stats">'+stat('Gasto acumulado',money(m.spend),'Cobros y bonos')+stat('Lavados',m.jobs.length,m.jobs[0]?dateLabel(m.jobs[0].day):'Sin visitas')+stat('Ticket de lavado',m.ticket==null?'—':money(m.ticket),'Media de lavados cobrados')+'</div>'+
+    '<p><strong>Contacto</strong> · '+h(c.phone||'Sin teléfono')+' · '+h(c.preferred||'Email')+'<br><strong>Origen y ubicación</strong> · '+h(c.origin||'Sin registrar')+' · '+h(c.postal||'Sin código postal')+'<br><strong>Direcciones</strong> · '+h(addresses.join(' / '))+'<br><strong>Acceso</strong> · '+h(c.access||'Sin instrucciones adicionales')+'<br><strong>Servicio habitual</strong> · '+(m.jobs.length?serviceLabel(m.favorite):'Sin historial')+'</p>'+
+    '<div class="actions">'+btn('Crear oferta','offer',c.id,'primary')+btn('Redactar mensaje','contact',c.id)+'</div>'+
+    '<h3>Reseñas y recomendación</h3>'+rows(reviews,r=>'<p class="row">'+h(dateLabel(r.day))+' · '+r.rating+'/5 · Recomendación '+r.score+'/10<br>'+h(r.comment)+'</p>','Sin reseñas registradas.')+
+    '<h3>Ofertas</h3>'+offerRows(db.offers.filter(o=>o.client===c.id))+
+    '<h3>Comunicaciones</h3>'+contactRows(db.contacts.filter(o=>o.client===c.id));
+}
+function offerForm(id){
+  const c=clientBy(id);
+  if(!c)return;
+  const m=clientMetrics(id);
+  const discount=eligibleForOffer(c)?15:m.spend>=150?12:m.jobs.length>=2?10:5;
+  const reason='Gasto acumulado '+money(m.spend)+' · '+m.jobs.length+' lavados · '+(m.jobs[0]?'último lavado '+dateLabel(m.jobs[0].day):'sin visitas')+' · bono '+c.bonus+'/4. '+(eligibleForOffer(c)?'Propuesta de reactivación.':m.spend>=150?'Propuesta de fidelización por gasto.':'Propuesta basada en el historial.');
+  show('Nueva oferta para '+c.name,'<p>'+h(reason)+'</p>'+form('offer',hidden('client',id)+hidden('reason',reason)+select('Servicio','service',serviceOptions(),m.favorite)+field('Descuento (%)','discount','type="number" min="1" max="90" required',discount)+field('Válida hasta','expires','type="date" required min="'+today()+'"',shift(today(),14))));
+}
+function saveOffer(data){
+  const discount=Number(data.discount);
+  if(!clientBy(data.client)||!services[data.service]||!Number.isInteger(discount)||discount<1||discount>90||!validDate(data.expires)||data.expires<today())return 'Revisa el servicio, el descuento y la fecha.';
+  db.offers.unshift({id:uid(),client:data.client,service:data.service,discount,expires:data.expires,reason:data.reason,status:'Borrador',created:today()});
+  page='Ofertas';
+}
+function offerState(o){return ['Borrador','Envío simulado'].includes(o.status)&&o.expires<today()?'Caducada':o.status;}
+function offerStatus(value){
+  const [id,status]=value.split('|');
+  const o=db.offers.find(item=>item.id===id);
+  if(!o||offerState(o)!=='Envío simulado'||!['Aceptada','Rechazada'].includes(status))return;
+  o.status=status;
+  dialog.close();save();render();
+}
+function offerRows(items){
+  return rows(items,o=>'<div class="row"><strong>'+h(clientBy(o.client)?.name)+' · '+serviceLabel(o.service)+' · '+o.discount+' %</strong><p>'+h(offerState(o))+' · Hasta '+h(dateLabel(o.expires))+'<br>'+h(o.reason)+'</p><div class="actions">'+(offerState(o)==='Borrador'?btn('Redactar oferta','offer-contact',o.id):'')+(offerState(o)==='Envío simulado'?btn('Marcar aceptada','offer-status',o.id+'|Aceptada')+btn('Marcar rechazada','offer-status',o.id+'|Rechazada'):'')+'</div></div>','Sin ofertas registradas.');
+}
+function contactRows(items){
+  return rows(items,c=>'<div class="row"><strong>'+h(clientBy(c.client)?.name)+' · '+h(c.channel)+' · '+h(dateLabel(c.day))+'</strong><p style="white-space:pre-wrap">'+h(c.body)+'</p><small>'+h(c.status)+'</small></div>','Sin comunicaciones registradas.');
+}
+function contactForm(id,offer){
+  const c=clientBy(id);
+  if(!c)return;
+  const body=offer?'Hola, '+c.name+'. Te ofrecemos un '+offer.discount+' % de descuento en tu próximo lavado '+serviceLabel(offer.service)+', hasta el '+dateLabel(offer.expires)+'. ¿Te gustaría reservar?':'';
+  show('Mensaje para '+c.name,'<p class="muted">Modo demostración. El envío se guarda en el CRM como simulado.</p>'+form('contact',hidden('client',id)+hidden('offer',offer?.id||'')+select('Canal','channel',channels,c.preferred)+select('Motivo','purpose',offer?[['Comercial','Comercial']]:[['Operativo','Operativo'],['Comercial','Comercial']])+textArea('Mensaje','body',body,true),'Registrar envío simulado'));
+}
+function saveContact(data){
+  const c=clientBy(data.client);
+  const offer=db.offers.find(o=>o.id===data.offer&&o.client===data.client);
+  if(!c||!data.body.trim()||(data.offer&&(!offer||offerState(offer)!=='Borrador')))return 'Revisa el destinatario, la oferta y el texto.';
+  if((offer||data.purpose==='Comercial')&&!c.marketing)return 'El cliente no ha autorizado las comunicaciones comerciales.';
+  db.contacts.unshift({id:uid(),client:c.id,offer:offer?.id||null,channel:data.channel,purpose:data.purpose,body:data.body.trim(),day:today(),status:'Envío simulado'});
+  if(offer)offer.status='Envío simulado';
+  page='Ofertas';
+}
+function offersPage(){
+  const candidates=db.clients.map(c=>[c,clientMetrics(c.id)]).filter(([c,m])=>c.marketing&&m.jobs.length).sort((a,b)=>b[1].spend-a[1].spend);
+  return panel('Clientes con historial',rows(candidates,([c,m])=>'<div class="row toolbar"><span>'+h(c.name)+' · '+money(m.spend)+' · '+m.jobs.length+' lavados</span>'+btn('Crear oferta','offer',c.id,'mini')+'</div>','Sin clientes con historial y permiso comercial.'))+
+    '<div class="grids">'+panel('Ofertas guardadas',offerRows(db.offers))+panel('Comunicaciones',contactRows(db.contacts))+'</div>';
+}
+function reviewForm(id){
+  const job=db.jobs.find(j=>j.id===id&&j.status==='Completado');
+  if(!job)return;
+  const r=db.reviews.find(r=>r.job===id)||{};
+  const timed=Boolean(job.operation?.startedAt&&job.operation?.finishedAt&&jobMinutes(job));
+  show('Duración y satisfacción',form('review',hidden('id',id)+(timed?'<p>Tiempo medido · '+display(jobMinutes(job))+' min</p>':field('Duración manual (min)','duration','type="number" min="1" max="720"',jobMinutes(job)))+field('Reseña (1–5)','rating','type="number" min="1" max="5" required',r.rating)+field('Probabilidad de recomendar (0–10)','score','type="number" min="0" max="10" required',r.score)+textArea('Comentario','comment',r.comment)));
+}
+function saveReview(data){
+  const job=db.jobs.find(j=>j.id===data.id&&j.status==='Completado');
+  const rating=Number(data.rating),score=Number(data.score),duration=Number(data.duration);
+  if(!job||!data.rating||!data.score||!Number.isInteger(rating)||rating<1||rating>5||!Number.isInteger(score)||score<0||score>10)return 'Revisa las puntuaciones.';
+  if(data.duration&&(!Number.isInteger(duration)||duration<1||duration>720))return 'Revisa la duración.';
+  if(data.duration){job.operation={...job.operation,measuredMinutes:duration};delete job.operation.demoMinutes;}
+  const values={job:job.id,rating,score,comment:data.comment.trim(),day:today()};
+  const existing=db.reviews.find(r=>r.job===job.id);
+  if(existing)Object.assign(existing,values);else db.reviews.push(values);
+}
+const nps=rs=>rs.length?100*(rs.filter(r=>r.score>=9).length-rs.filter(r=>r.score<=6).length)/rs.length:null;
+function correlation(points,key){
+  if(points.length<3)return null;
+  const mx=average(points.map(p=>p.minutes)),my=average(points.map(p=>p[key]));
+  let xy=0,xx=0,yy=0;
+  for(const p of points){const x=p.minutes-mx,y=p[key]-my;xy+=x*y;xx+=x*x;yy+=y*y;}
+  return xx&&yy?xy/Math.sqrt(xx*yy):null;
+}
+function qualityPage(){
+  const jobs=db.jobs.filter(j=>j.status==='Completado'&&j.service===qualityService&&(qualityWorker==='all'||String(j.worker)===qualityWorker));
+  const pairs=jobs.map(j=>({j,minutes:jobMinutes(j),r:db.reviews.find(r=>r.job===j.id)}));
+  const reviewed=pairs.filter(p=>p.r);
+  const measured=pairs.filter(p=>p.minutes!=null);
+  const points=reviewed.filter(p=>p.minutes!=null).map(p=>({...p,rating:p.r.rating,score:p.r.score}));
+  const r=correlation(points,'rating'),q=correlation(points,'score');
+  const mean=average(points.map(p=>p.minutes));
+  const fast=points.filter(p=>p.minutes<=mean),slow=points.filter(p=>p.minutes>mean);
+  const max=Math.max(1,...points.map(p=>p.minutes));
+  const chart=points.length?'<svg viewBox="0 0 640 235" width="100%" role="img" aria-label="Dispersión de minutos y reseñas"><path d="M45 15 V195 H620" fill="none" stroke="#688780"/>'+[1,2,3,4,5].map(i=>'<text x="20" y="'+(200-(i-1)*42)+'">'+i+'</text>').join('')+points.map((p,i)=>'<circle cx="'+(55+p.minutes/max*550)+'" cy="'+(194-(p.rating-1)*42)+'" r="6" fill="'+['#007d68','#315cbc','#a44d14'][p.j.worker]+'"><title>'+h(workers[p.j.worker]+' · '+p.minutes+' min · '+p.rating+'/5')+'</title></circle>').join('')+'<text x="45" y="221">0</text><text x="532" y="221">'+max+' min</text></svg>':'<p>Sin lavados con duración y reseña.</p>';
+  const trend=r==null?'Datos insuficientes para estimar la relación.':Math.abs(r)<0.2?'En esta muestra la relación lineal con las estrellas es débil.':r>0?'Los lavados más largos tienden a recibir más estrellas en esta muestra.':'Los lavados más cortos tienden a recibir más estrellas en esta muestra.';
+  return '<div class="actions"><label>Servicio<select id="quality-service">'+optionList(serviceOptions(),qualityService)+'</select></label><label>Operario<select id="quality-worker">'+optionList([['all','Todos'],...workers.map((w,i)=>[String(i),w])],qualityWorker)+'</select></label></div>'+
+    '<div class="stats">'+stat('Duración media',display(average(measured.map(p=>p.minutes)))+' min',measured.length+' tiempos registrados')+stat('Reseña media',display(average(reviewed.map(p=>p.r.rating)),1)+' / 5',reviewed.length+' respuestas')+stat('NPS',display(nps(reviewed.map(p=>p.r))),reviewed.length+' respuestas de recomendación')+'</div>'+
+    panel('Duración y reseñas',chart+'<p>'+trend+' Comparación de '+points.length+' lavados. Correlación con estrellas '+display(r,2)+' · con recomendación '+display(q,2)+'.</p><p class="muted">NPS por duración · Hasta la media '+display(nps(fast.map(p=>p.r)))+' ('+fast.length+') · Por encima '+display(nps(slow.map(p=>p.r)))+' ('+slow.length+'). Las diferencias de la muestra no establecen causalidad.</p>')+
+    panel('Lavados completados',rows(pairs,p=>'<div class="row toolbar"><span>'+h(dateLabel(p.j.day))+' · '+h(workers[p.j.worker])+' · '+(p.minutes==null?'Sin tiempo':p.minutes+' min')+' · '+(p.r?p.r.rating+'/5 · '+p.r.score+'/10':'Sin valoración')+'</span>'+btn('Registrar datos','review',p.j.id,'mini')+'</div>','Sin lavados para los filtros seleccionados.'));
+}
+function modelPage(){
+  const entities=[
+    ['Cliente','clients[]','ID, nombre, email, teléfono, zona, dirección, vehículos, acceso, permiso comercial, bono y preferencias.'],
+    ['Lavado','jobs[] · cliente 1:N','ID, cliente, vehículo, servicio, fecha, operario, canal, estado, cobro e inicio/fin.'],
+    ['Reseña','reviews[] · lavado 1:0..1','ID de lavado, estrellas, recomendación, comentario y fecha.'],
+    ['Oferta','offers[] · cliente 1:N','ID, cliente, servicio, descuento, motivo, validez y estado.'],
+    ['Comunicación','contacts[] · cliente 1:N · oferta opcional','ID, cliente, oferta, canal, motivo, texto, fecha y estado de envío.'],
+    ['Bono y seguimiento','bonusPayments[] / activity[] · cliente 1:N','Cobros de bonos y tareas comerciales vinculados al cliente.'],
+    ['Equipo, servicios y redes','workers / services / content[] / socialTasks[]','El lavado referencia un operario y un servicio. Las piezas y tareas de redes pueden vincularse a un lavado.']
+  ];
+  return panel('Relaciones del CRM','<div class="stats"><div class="stat"><strong>Cliente</strong><p>1 cliente → varios lavados, ofertas, contactos y cobros de bono.</p></div><div class="stat"><strong>Lavado</strong><p>Varios lavados → 1 operario por lavado. Cada lavado admite 1 reseña.</p></div><div class="stat"><strong>Oferta</strong><p>Una oferta puede vincularse a una comunicación del cliente.</p></div></div>')+
+    panel('Diccionario de datos',rows(entities,([name,key,description])=>'<details class="row"><summary>'+h(name)+'</summary><p><code>'+h(key)+'</code></p><p>'+h(description)+'</p></details>',''));
+}
+function summaryV2(){
+  const jobs=db.jobs.filter(j=>j.status==='Completado');
+  const [first,last]=weekRange(today());
+  const workload=db.jobs.filter(j=>j.day>=first&&j.day<=last&&j.status!=='Cancelado');
+  const outstanding=db.offers.filter(o=>['Borrador','Envío simulado'].includes(offerState(o))).length;
+  return '<div class="stats">'+stat('Clientes recurrentes',db.clients.filter(c=>completed(c.id).length>1).length,'Dos lavados completados o más')+stat('Ofertas activas',outstanding,db.offers.filter(o=>o.status==='Aceptada').length+' aceptadas')+stat('NPS histórico',display(nps(db.reviews)),db.reviews.length+' respuestas')+stat('Lavados completados',jobs.length,'Histórico')+stat('Duración media',display(average(jobs.map(jobMinutes).filter(x=>x!=null)))+' min','Lavados con tiempo registrado')+stat('Ocupación semanal',display(100*workload.reduce((sum,j)=>sum+services[j.service].duration+buffer,0)/(7*workers.length*(closing-opening)))+' %','Horas reservadas sobre capacidad de agenda')+'</div>'+dashboard()+
+    panel('Seguimiento comercial y operativo','<div class="actions">'+btn('Ver ofertas','go','Ofertas')+btn('Analizar satisfacción','go','Calidad')+btn('Ver equipo','go','Equipo')+'</div>');
+}
+
+let db=readState();
 render();
 </script>
 </body>
